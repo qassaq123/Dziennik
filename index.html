@@ -125,7 +125,7 @@ ol.how{margin:10px 0 0;padding-left:24px;background:var(--paper)}ol.how li{paddi
 <nav id="nav"></nav></div>
 <div id="toast" role="status" hidden></div><dialog id="dlg"></dialog>
 <script>{
-const $=i=>document.getElementById(i),KEY='dziennik-treningowy',VER='1.0';
+const $=i=>document.getElementById(i),KEY='dziennik-treningowy',VER='1.1';
 const h=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const num=x=>String(x).replace('.',','),val=s=>Math.max(0,parseFloat(String(s).replace(',','.'))||0);
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -203,7 +203,10 @@ const AX=Object.fromEntries(ATLAS.map(a=>[a.n,a])),BASE=ATLAS.map(a=>a.n),EQ=['S
 const MUS=Object.fromEntries(ATLAS.map(a=>[a.n,a.p]));
 const MOOD=['Źle','Słabo','Średnio','Dobrze','Świetnie'],PAIN=['Bark','Łokieć','Nadgarstek','Szyja','Plecy','Biodro','Kolano','Kostka','Inne'];
 const seed=()=>({v:6,wlog:[],part:null,body:[],prof:{born:null,step:2.5,rest:120,snd:true,wake:true},chk:{},mus:{},own:[],tab:0,pid:null,w:null,rest:0,edit:null,rep:null,look:'',rng:12,met:0,you:0,hist:[],plans:[],bakN:0,bakT:0});
-const lift=s=>{const n=seed();return{...n,...s,prof:{...n.prof,...s.prof}}};
+/* plan startowy FBW A/B: dodawany raz, usunięty nie wraca */
+const BACK=[{id:81,name:'FBW A/B, tygodnie 1-2',note:'Tydzień 1: zostaw w zapasie 4-5 powtórzeń, tydzień 2: około 4. Rób A i B na zmianę, z co najmniej jednym dniem przerwy. Brakuje czasu? Zrób trzy pierwsze ćwiczenia.',days:[{name:'Trening A',text:'Ściąganie drążka 2x8-12\nWyciskanie hantli leżąc 2x8-12\nUnoszenie bokiem 2x12-15\nUginanie z hantlami 2x10-15\nSuwnica 2x10-15'},{name:'Trening B',text:'Wyciskanie hantli na skosie 2x8-12\nWiosłowanie hantlem 2x8-12\nUnoszenie bokiem 2x12-15\nProstowanie ramion zza głowy 2x10-15\nUginanie nóg siedząc 2x10-15'}]},{id:82,name:'FBW A/B, tygodnie 3-8',note:'Zostaw w zapasie 2-3 powtórzenia. Gdy we wszystkich seriach dojdziesz do górnej liczby powtórzeń, dołóż najmniejszy możliwy ciężar. Brakuje czasu? Zrób trzy pierwsze ćwiczenia.',days:[{name:'Trening A',text:'Ściąganie drążka 3x8-12\nWyciskanie hantli leżąc 3x8-12\nUnoszenie bokiem 3x12-15\nUginanie z hantlami 2x10-15\nSuwnica 2x10-15'},{name:'Trening B',text:'Wyciskanie hantli na skosie 3x8-12\nWiosłowanie hantlem 3x8-12\nUnoszenie bokiem 3x12-15\nProstowanie ramion zza głowy 2x10-15\nUginanie nóg siedząc 2x10-15'}]}];
+const first0=e=>[({Sztanga:20,Hantle:5,Maszyna:10,'Wyciąg':10,'Masa ciała':0})[exOf(e.n).q]??10,parseInt(e.goal)||8];
+const lift=s=>{const n=seed(),q={...n,...s,prof:{...n.prof,...s.prof}};if(q.fbw)return q;const cur=q.plans.find(p=>p.id===q.pid&&p.days.some(d=>d.text.trim()));return{...q,fbw:1,plans:[...structuredClone(BACK).filter(b=>!q.plans.some(p=>p.id===b.id)),...q.plans],pid:cur?cur.id:81,day:null}};
 let S,undo=null,tt;
 const parse=t=>t.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(.+?)[\s:,-]+(\d{1,2})\s*[x×*]\s*(\d+(?:\s*-\s*\d+)?)$/i);return m?{n:m[1],sets:Math.max(1,+m[2]),goal:m[3].replace(/\s/g,'')}:{n:l,sets:3,goal:''}});
 const past=n=>S.hist.filter(x=>x.ex.some(e=>e.n===n)).map(x=>({d:x.d,...x.ex.find(e=>e.n===n)}));
@@ -214,7 +217,7 @@ const plan=()=>S.plans.find(p=>p.id===S.pid)||S.plans[0];
 let saveErr=false;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));saveErr=false}catch(e){if(!saveErr){saveErr=true;setTimeout(()=>toast('Nie udało się zapisać danych. Zrób kopię w Profilu.'),0)}}}
 function load(){const w=S.w,e=w&&w.ex[w.open];if(!e)return;const i=w.fix??e.s.length,l=past(e.n)[0]?.s,p=e.s[e.s.length-1];
- w.draft=w.fix!=null?[...e.s[i]]:p&&(!l?.[i]||l[e.s.length-1]?.[0]!==p[0])?[p[0],l?.[i]?.[1]??p[1]]:[...(l?.[i]||l?.[l.length-1]||p||(AX[e.n]?.q==='Masa ciała'?[0,8]:[20,8]))]}
+ w.draft=w.fix!=null?[...e.s[i]]:p&&(!l?.[i]||l[e.s.length-1]?.[0]!==p[0])?[p[0],l?.[i]?.[1]??p[1]]:[...(l?.[i]||l?.[l.length-1]||p||first0(e))]}
 function toast(t,u){undo=u||null;$('toast').innerHTML='<span>'+h(t)+'</span>'+(u?'<button id="undo" data-a="undo">Cofnij</button>':'<span style="min-height:40px"></span>');$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,6000)}
 const calm=()=>{undo=null;$('toast').hidden=true};
 const r1=x=>Math.round(x*10)/10,sgn=(x,u)=>x?(x>0?'+':'−')+num(Math.abs(r1(x)))+u:'bez zmian';
@@ -285,7 +288,7 @@ let next=null,inst=null,pendS=null;
 function clean(o){const s=o?.app==='dziennik-treningowy'?o.S:null;if(!s||!Array.isArray(s.hist)||!Array.isArray(s.plans))throw 0;const N=x=>x==null||isNaN(+x)?null:+x,T=x=>String(x??''),D=x=>{if(!/^\d{4}-\d\d-\d\d$/.test(x))throw 0;return x},P=x=>(Array.isArray(x)?x:[]).filter(q=>PAIN.includes(q)),B=x=>(Array.isArray(x)?x:[]).filter(q=>PARTS.includes(q)),K=(q,L)=>Object.fromEntries(Object.entries(q||{}).filter(([k,v])=>L(k,v)));
  const ex=e=>({n:T(e.n),s:e.s.map(q=>[+q[0]||0,+q[1]||0]),rir:N(e.rir),pain:P(e.pain),note:T(e.note)}),p=s.prof||{};
  return{hist:s.hist.map(x=>({t:N(x.t),d:D(x.d),name:T(x.name),pid:N(x.pid),min:N(x.min),kg:N(x.kg),mood:N(x.mood),rpe:N(x.rpe),pain:P(x.pain),note:T(x.note),ex:x.ex.map(ex).filter(e=>e.s.length)})).filter(x=>x.ex.length),
-  plans:s.plans.map(q=>({id:+q.id,name:T(q.name),days:q.days.map(d=>({name:T(d.name),text:T(d.text)}))})),pid:N(s.pid),wlog:(s.wlog||[]).map(q=>({d:D(q.d),kg:+q.kg||0})).filter(q=>q.kg),
+  fbw:s.fbw?1:0,plans:s.plans.map(q=>({id:+q.id,name:T(q.name),note:T(q.note),days:q.days.map(d=>({name:T(d.name),text:T(d.text)}))})),pid:N(s.pid),wlog:(s.wlog||[]).map(q=>({d:D(q.d),kg:+q.kg||0})).filter(q=>q.kg),
   body:(s.body||[]).map(q=>({d:D(q.d),m:Object.fromEntries(Object.entries(K(q.m,(k,v)=>/^[\p{L} ]+$/u.test(k)&&+v)).map(([k,v])=>[k,+v]))})),
   chk:Object.fromEntries(Object.entries(s.chk||{}).map(([d,c])=>[D(d),{sleep:N(c.sleep),rec:N(c.rec),sore:B(c.sore),t:N(c.t)}])),mus:K(s.mus,(k,v)=>PARTS.includes(v)),own:(s.own||[]).map(T),
   prof:{born:N(p.born),step:STEP.includes(p.step)?p.step:2.5,rest:REST.includes(p.rest)?p.rest:120,snd:p.snd!==false,wake:p.wake!==false,opt:{Kark:!!p.opt?.Kark,Biodra:!!p.opt?.Biodra}},bakN:N(s.bakN)||0,bakT:N(s.bakT)||0}}
@@ -417,7 +420,7 @@ function home(){
  const p=plan();let o='';
  if(p&&p.days.length){const li=S.hist.find(x=>x.pid===p.id&&p.days.some(d=>d.name===x.name)),nx=li?(p.days.findIndex(d=>d.name===li.name)+1)%p.days.length:0;
   const sel=S.day!=null&&p.days[S.day]?S.day:nx,d=p.days[sel];
-  o+=`<section><h2>Wczytaj plan</h2>${S.plans.length>1?`<select id="pick" aria-label="Plan">${S.plans.map(x=>`<option value="${x.id}"${x===p?' selected':''}>${h(x.name)}</option>`).join('')}</select>`:`<p>${h(p.name)}</p>`}
+  o+=`<section><h2>Wczytaj plan</h2>${S.plans.length>1?`<select id="pick" aria-label="Plan">${S.plans.map(x=>`<option value="${x.id}"${x===p?' selected':''}>${h(x.name)}</option>`).join('')}</select>`:`<p>${h(p.name)}</p>`}${p.note?`<p class="note">${h(p.note)}</p>`:''}
   <div class="acts">${p.days.map((x,i)=>`<button id="d${i}" class="line" data-a="day" data-i="${i}" aria-pressed="${i===sel}"${i===sel?' style="background:var(--pen);color:var(--paper)"':''}>${h(x.name)}</button>`).join('')}</div>
   <p class="soft">${sel===nx?(li?`Teraz kolej na ${h(d.name)}. Ostatnio był ${h(li.name)}, ${day(li.d)}.`:'Pierwszy trening z tego planu.'):'Wybrany poza kolejnością.'}</p>
   <ul class="rows">${parse(d.text).map(e=>{const l=past(e.n)[0];return`<li><span><b>${h(e.n)}</b><br><small>${e.sets} × ${h(e.goal||'dowolnie')}</small></span><span class="pen">${l?st(best(l.s)):'nowe'}</span></li>`}).join('')||'<li>Ten dzień jest pusty. Dopisz ćwiczenia w Planach.</li>'}</ul>
@@ -681,7 +684,7 @@ function list(){const q=$('q').value.trim(),qp=$('qp').value,L=names().filter(n=
  $('ql').innerHTML=L.map(n=>row(n)).join('')+(q&&!names().some(n=>n.toLowerCase()===q.toLowerCase())?row(q,'Dodaj własne: '+h(q)):'')}
 const begin=(name,ex,pid)=>{S.w={name,pid,start:Date.now(),open:0,fix:null,draft:[20,8],ex};S.rest=0;S.day=null;S.tab=0;load();draw(1)};
 const A={
- tab(i){S.tab=i;S.rep=null;S.part=null;S.bd=null;S.at=null;draw(1)},rep(i){S.rep=i;draw(1)},back(){S.rep=null;draw(1)},
+ tab(i){S.tab=i;S.edit=null;S.rep=null;S.part=null;S.bd=null;S.at=null;draw(1)},rep(i){S.rep=i;draw(1)},back(){S.rep=null;draw(1)},
  rng(i){S.rng=[4,12,0][i];draw()},met(i){S.met=i;draw()},you(i){S.you=i;draw()},go(_,b){S.look=b.dataset.n;S.met=0;draw(1)},
  memo(){C=S.w.ex[S.w.open];$('dlg').innerHTML=`<h2 style="margin-top:0">${h(C.n)}</h2>${pains(C)}<label class="lab" for="cnote" style="margin-top:12px">Uwaga</label><textarea id="cnote" data-c="note" style="min-height:84px" placeholder="Np. kłucie przy opuszczaniu">${h(C.note||'')}</textarea><p><small>Pokażę ją następnym razem przy tym ćwiczeniu.</small></p><button id="okm" class="go" data-a="okm">Gotowe</button>`;$('dlg').showModal()},
  okm(){const x=S.rep!=null&&S.tab===1?S.hist[S.rep]:null;if(x&&x.kg)S.wlog=S.wlog.filter(q=>q.d!==x.d);$('dlg').close();draw()},
@@ -781,7 +784,7 @@ document.addEventListener('input',e=>{const t=e.target,i=t.dataset.i;calm();
  else if(t.dataset.f){S.plans.find(x=>x.id===S.edit).days[i][t.dataset.f]=t.value;if(t.dataset.f==='text')$('dc'+i).textContent=count(t.value)}else return;save()});
 document.addEventListener('change',e=>{if(e.target.id==='file'){const f=e.target.files[0];e.target.value='';if(f)readCopy(f);return}if(e.target.id==='qp')return list();if(e.target.id==='aeq'){at().eq=e.target.value;$('al').innerHTML=arows();return save()}if(e.target.dataset.g!=null||e.target.dataset.f==='text')return draw();if(e.target.id==='pick'){S.pid=+e.target.value;S.day=null;draw()}if(e.target.id==='mus'){const n=e.target.dataset.n;if(e.target.value)S.mus[n]=e.target.value;else delete S.mus[n];draw()}if(e.target.id==='look'){S.look=e.target.value;draw()}});
 document.addEventListener('focusin',e=>{if(e.target.id==='kg'||e.target.id==='rep')e.target.select()});
-function boot(){let raw=null,s=null;try{raw=localStorage.getItem(KEY);s=raw&&JSON.parse(raw)}catch(e){try{localStorage.setItem(KEY+'-uszkodzone',raw)}catch(_){}}S=s&&Array.isArray(s.hist)?lift(s):seed();draw()}
+function boot(){let raw=null,s=null;try{raw=localStorage.getItem(KEY);s=raw&&JSON.parse(raw)}catch(e){try{localStorage.setItem(KEY+'-uszkodzone',raw)}catch(_){}}S=s&&Array.isArray(s.hist)?lift(s):lift(seed());S.edit=null;S.at=null;draw()}
 /* przycisk Wstecz: najpierw okno, potem poprzedni ekran, na końcu wyjście */
 let armed=false;const arm=()=>{if(!armed){window.history.pushState({dt:1},'');armed=true}};
 function goBack(){if($('dlg').open){$('dlg').close();return true}if(S.tab===3&&(S.at?.ex||S.at?.part||S.at?.q)){A.aback();return true}if(S.tab===3&&S.edit&&S.at?.day!=null){A.adone();return true}if(S.tab===3&&S.edit){A.close();return true}if(S.tab===1&&S.rep!=null){A.back();return true}if(S.tab===6){S.part!=null?A.parts():A.tab(5);return true}if(S.tab){A.tab(0);return true}return false}
